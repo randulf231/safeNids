@@ -25,11 +25,33 @@
 .ln-links { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
 .ln-links button { min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--text-2); font-weight: 550; font-size: 15px; }
 .ln-links button:hover { color: var(--ink); background: var(--hover); }
-.ln-menu { display: flex; flex-direction: column; padding: 6px 16px 14px; border-top: 1px solid var(--border); background: var(--panel); box-shadow: 0 18px 30px -18px rgba(2, 35, 82, .35); }
-.ln-menu[hidden] { display: none; }
-.ln-menu button { text-align: left; min-height: 48px; padding: 0 8px; border-radius: 10px; font-size: 16px; font-weight: 600; color: var(--ink); }
+/* Mobile menu: laid over the page below the header; slides and fades instead of pushing content. */
+.ln-menu {
+  position: absolute; top: 100%; left: 0; right: 0;
+  display: flex; flex-direction: column; padding: 6px 16px 14px;
+  border-top: 1px solid var(--border); background: var(--panel);
+  box-shadow: 0 18px 30px -18px rgba(2, 35, 82, .35);
+  opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none;
+  transition: opacity .2s ease, transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .24s;
+  will-change: opacity, transform;
+}
+.ln-menu.open {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition: opacity .2s ease, transform .24s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+}
+.ln-menu button {
+  text-align: left; min-height: 48px; padding: 0 8px; border-radius: 10px; font-size: 16px; font-weight: 600; color: var(--ink);
+  opacity: 0; transform: translateY(-4px); transition: opacity .18s ease, transform .2s ease, background-color .15s ease;
+}
+.ln-menu.open button { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 30ms + 40ms), calc(var(--i, 0) * 30ms + 40ms), 0s; }
 .ln-menu button:hover { background: var(--hover); }
-.ln-menu-scrim { position: fixed; inset: 0; z-index: 40; background: var(--overlay); }
+.ln-menu-scrim {
+  position: fixed; inset: 0; z-index: 40; background: var(--overlay);
+  opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s linear .22s;
+}
+.ln-menu-scrim.open { opacity: 1; visibility: visible; transition: opacity .22s ease, visibility 0s; }
+.ln-burger-icon { display: grid; place-items: center; animation: ln-icon-in .2s ease; }
+@keyframes ln-icon-in { from { opacity: 0; transform: rotate(-45deg) scale(.8); } to { opacity: 1; transform: none; } }
 
 /* ---------- buttons ---------- */
 .btn { box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--accent) 80%, transparent); text-decoration: none; }
@@ -229,8 +251,8 @@
 .ln-attack-bar .bad { background: var(--critical); }
 .ln-attacks-empty { padding: 24px 0; }
 
-.ln-honest { margin-top: 48px; padding: 22px 24px; border-radius: 14px; background: var(--critical-soft); max-width: 60em; }
-.ln-honest h3 { margin: 0 0 6px; font-size: 16px; color: var(--critical-text); }
+.ln-honest { margin-top: 48px; padding: 22px 24px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); max-width: 60em; }
+.ln-honest h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
 .ln-honest p { margin: 0; color: var(--text); line-height: 1.65; }
 
 /* ---------- screens ---------- */
@@ -330,7 +352,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero-grid, .live-dot, .feed-row, .ln-frame { animation: none; }
+  .hero-grid, .live-dot, .feed-row, .ln-frame, .ln-burger-icon { animation: none; }
+  .ln-menu, .ln-menu.open, .ln-menu button, .ln-menu.open button, .ln-menu-scrim, .ln-menu-scrim.open { transition: none; transform: none; }
 }
 
 /* ---------- how it works: tablet and phone ---------- */
@@ -439,3 +462,8 @@
 @media (prefers-reduced-motion: reduce) {
   .tour-stage img { transition: none; }
 }
+
+/* known-limits list in the results section */
+.ln-limits { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+.ln-limits li { display: grid; gap: 2px; padding-left: 14px; border-left: 2px solid var(--border); }
+.ln-limits li .faint { font-size: 13px; }

@@ -1,4 +1,17 @@
 // Typed client for the FastAPI backend (src/nids/api.py).
+//
+// Static mode (VITE_STATIC=1, used for GitHub Pages): there is no backend, so every GET is read from
+// JSON files that `python -m nids.export_static` wrote into public/api-static, and /api/sample picks
+// from a list of real test packets already classified by the model.
+
+export const STATIC = import.meta.env.VITE_STATIC === "1";
+
+/** URL of a file in web/public, correct under any base path (e.g. /safeNids/ on GitHub Pages). */
+export const asset = (path: string) => import.meta.env.BASE_URL + path.replace(/^\//, "");
+
+function staticUrl(apiPath: string): string {
+  return asset(`api-static/${apiPath.replace(/^\/api\//, "").split("?")[0]}.json`);
+}
 
 export interface Health {
   status: string;
@@ -168,7 +181,7 @@ async function errorOf(res: Response): Promise<Error> {
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+  const res = await fetch(STATIC ? staticUrl(path) : path);
   if (!res.ok) {
     let detail = res.statusText;
     try {
@@ -188,14 +201,20 @@ export const api = {
   run: (name: string) => get<RunMetrics>(`/api/runs/${encodeURIComponent(name)}`),
   team: () => get<Team>("/api/team"),
   uploadPhoto: async (member: string, file: File) => {
+    if (STATIC) throw new Error("Photos can only be changed on the computer running SafeNIDS");
     const res = await fetch(`/api/team/${encodeURIComponent(member)}/photo`, {
       method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream" },
     });
     if (!res.ok) throw await errorOf(res);
     return res.json() as Promise<{ id: string; photo_version: number }>;
   },
-  sample: (run: string, label: string, seed: number) =>
-    get<Sample>(`/api/sample?run=${encodeURIComponent(run)}&label=${encodeURIComponent(label)}&seed=${seed}`),
+  sample: async (run: string, label: string, seed: number): Promise<Sample> => {
+    if (STATIC) {
+      const rows = await get<Sample[]>(`/api/samples/${encodeURIComponent(run)}/${encodeURIComponent(label)}`);
+      return rows[seed % rows.length];
+    }
+    return get<Sample>(`/api/sample?run=${encodeURIComponent(run)}&label=${encodeURIComponent(label)}&seed=${seed}`);
+  },
   attacks: (run: string) => get<AttackResults>(`/api/attacks/${encodeURIComponent(run)}`),
   meta: () => get<Meta>("/api/meta"),
   defense: () => get<DefenseSummary>("/api/defense"),

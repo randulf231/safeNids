@@ -159,6 +159,21 @@ Open **http://localhost:5173**. The frontend forwards `/api` calls to port
 real test packets through the API), Attack Lab and Defense & Results. Every
 number comes from the pipeline's output files.
 
+### Live site (GitHub Pages)
+
+https://randulf231.github.io/safeNids/ is a static build of the same app: no Python backend, so every
+number is read from JSON files exported from the API, and the live check picks from real test packets the
+model already classified. After retraining, refresh them and push; the workflow in
+`.github/workflows/pages.yml` rebuilds the site:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python -m nids.export_static web\publicpi-static --samples 16
+cd web; npm run build:pages   # local check; preview with: npx vite preview --mode pages
+```
+
+Team photos are not published on the static site, and uploads only work with the local backend.
+
 `app/dashboard.py` is an earlier Streamlit prototype of the same screens and
 is no longer needed.
 

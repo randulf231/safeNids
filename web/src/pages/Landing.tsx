@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BrainCircuit, Camera, Database, ExternalLink, Menu, ShieldCheck, Swords, X } from "lucide-react";
 import { api, defaultRun, type RunMetrics, type TeamMember } from "../api";
 import { ThemeButton } from "../App";
@@ -42,7 +42,7 @@ function useCountUp(value: number | undefined, ms = 1100) {
 }
 
 /** Reveal order inside a section: each step waits a little longer (see [data-reveal] in landing.css). */
-const order = (i: number) => ({ "--i": i }) as React.CSSProperties;
+const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 function Metric({ value, format, label, note, i = 0 }: {
   value?: number; format: (v: number) => string; label: string; note?: string; i?: number;
@@ -284,6 +284,16 @@ const SECTIONS = [
   { id: "team", label: "Team" },
 ];
 
+/** Plain-language reason each hard attack type is hard; shown next to its measured score. */
+const LIMIT_REASON: Record<string, string> = {
+  false_data_injection:
+    "The packet is a perfectly normal reply from the right device; only the number inside it is false. The detector does not read register values yet, so it cannot tell. Reading values is the next step.",
+  delay_response:
+    "The reply is genuine, just sent late. With only a handful of test packets, one miss moves the score a lot.",
+  replay:
+    "A replayed command is an exact copy of a real one sent earlier. The only clue is when it arrives and its transaction number, so some copies pass as normal.",
+};
+
 export function Landing({ apiOffline }: { apiOffline: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const data = useAsync(api.data, []);
@@ -306,7 +316,6 @@ export function Landing({ apiOffline }: { apiOffline: boolean }) {
   const markOnDark = useMarkSrc(true);
   const go = (id: string) => {
     setMenuOpen(false);
-    // wait one frame so the closed menu no longer changes the header height mid-scroll
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   useEffect(() => {
@@ -328,14 +337,20 @@ export function Landing({ apiOffline }: { apiOffline: boolean }) {
           <ThemeButton />
           <button className="icon-btn ln-burger" onClick={() => setMenuOpen((o) => !o)}
                   aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="ln-menu">
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            <span className="ln-burger-icon" key={menuOpen ? "x" : "menu"}>
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </span>
           </button>
         </div>
-        <nav id="ln-menu" className="ln-menu" aria-label="Page sections" hidden={!menuOpen}>
-          {SECTIONS.map((x) => <button key={x.id} onClick={() => go(x.id)}>{x.label}</button>)}
+        {/* Always mounted and laid over the page, so opening it animates and never pushes content down. */}
+        <nav id="ln-menu" className={`ln-menu ${menuOpen ? "open" : ""}`} aria-label="Page sections"
+             aria-hidden={!menuOpen} inert={!menuOpen}>
+          {SECTIONS.map((x, i) => (
+            <button key={x.id} onClick={() => go(x.id)} style={{ "--i": i } as CSSProperties}>{x.label}</button>
+          ))}
         </nav>
       </header>
-      {menuOpen && <div className="ln-menu-scrim" onClick={() => setMenuOpen(false)} />}
+      <div className={`ln-menu-scrim ${menuOpen ? "open" : ""}`} onClick={() => setMenuOpen(false)} aria-hidden />
 
       <div className="ln-wrap ln-hero-wrap">
         <Hero run={latest?.name} offline={apiOffline} onExplore={() => go("how")} />
@@ -364,13 +379,19 @@ export function Landing({ apiOffline }: { apiOffline: boolean }) {
 
         {weakest.length > 0 && (
           <div className="ln-honest" data-reveal>
-            <h3>Where it still struggles</h3>
+            <h3>Known limits, and why</h3>
             <p>
-              {weakest.map((c, i) => <span key={c.label}>{i ? (i === weakest.length - 1 ? " and " : ", ") : ""}<b>{className(c.label)}</b> ({c.f1.toFixed(2)})</span>)}{" "}
-              score lowest. False data injection packets are well-formed replies whose only anomaly is the register
-              values they carry, which the current features do not read yet. Delay response and false data injection
-              also have very few test packets, so their scores move a lot from run to run.
+              Three attack types score lowest. Each has a clear reason, and none is a bug: they are attacks that
+              look exactly like normal traffic to a detector that reads one packet's shape and timing.
             </p>
+            <ul className="ln-limits">
+              {weakest.map((c) => (
+                <li key={c.label}>
+                  <b>{className(c.label)}</b> <span className="faint">F1 {c.f1.toFixed(2)}, {c.support} test packets</span>
+                  <span>{LIMIT_REASON[c.label] ?? "Few test packets, so the score moves a lot from run to run."}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </Section>

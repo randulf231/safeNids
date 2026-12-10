@@ -1,3 +1,4 @@
+import { asset } from "../api";
 import { useEffect, useRef, useState } from "react";
 import { api, defaultRun } from "../api";
 import { useAsync } from "../components";
@@ -23,7 +24,7 @@ function screens(runs: string[], selectedRun: string, budgets: string[], selecte
   const itemY = (m: Menu) => m.top + 6 + ROW * Math.max(m.items.indexOf(m.selected), 0) + ROW / 2;
   return [
     {
-      key: "overview", label: "Overview", src: "/screens/tour/overview.png",
+      key: "overview", label: "Overview", src: asset("/screens/tour/overview.png"),
       alt: "Overview page with links to the four stages and headline results",
       steps: [
         { x: 693, y: 228, say: "Each card opens one stage of the project." },
@@ -32,7 +33,7 @@ function screens(runs: string[], selectedRun: string, budgets: string[], selecte
       ],
     },
     {
-      key: "data", label: "Data", src: "/screens/tour/data.png",
+      key: "data", label: "Data", src: asset("/screens/tour/data.png"),
       alt: "Data page: attacks by type, packets per scenario and the time-ordered split",
       steps: [
         { x: 600, y: 316, say: "Attack messages by type, on a log scale." },
@@ -42,7 +43,7 @@ function screens(runs: string[], selectedRun: string, budgets: string[], selecte
       ],
     },
     {
-      key: "detector", label: "Detector", src: "/screens/tour/detector.png",
+      key: "detector", label: "Detector", src: asset("/screens/tour/detector.png"),
       alt: "Detector page: per-class F1, confusion matrix, training curve and cost",
       steps: [
         { x: 1330, y: 93, say: "Choose which trained model to inspect.", click: true, menu: { ...runMenu, delayed: true } },
@@ -53,7 +54,7 @@ function screens(runs: string[], selectedRun: string, budgets: string[], selecte
       ],
     },
     {
-      key: "attack-lab", label: "Attack Lab", src: "/screens/tour/attack-lab.png",
+      key: "attack-lab", label: "Attack Lab", src: asset("/screens/tour/attack-lab.png"),
       alt: "Attack Lab page: evasion against perturbation budget and evasion per attack type",
       steps: [
         { x: 1312, y: 357, say: "Choose how far the attacker may move each packet.", click: true, menu: { ...budgetMenu, delayed: true } },
@@ -64,7 +65,7 @@ function screens(runs: string[], selectedRun: string, budgets: string[], selecte
       ],
     },
     {
-      key: "defense", label: "Defense", src: "/screens/tour/defense.png",
+      key: "defense", label: "Defense", src: asset("/screens/tour/defense.png"),
       alt: "Defense page: evasion per defense across budgets, per attack, mean of five runs",
       steps: [
         { x: 787, y: 418, say: "Without a defense, evasion climbs fastest as the budget grows." },

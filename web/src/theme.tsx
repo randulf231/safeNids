@@ -1,3 +1,4 @@
+import { asset } from "./api";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type ThemeName = "light" | "dark";
@@ -37,5 +38,5 @@ export function useTheme(): Ctx {
 /** Logo mark: the light variant keeps the navy part visible on dark backgrounds. */
 export function useMarkSrc(onDark = false): string {
   const { theme } = useTheme();
-  return onDark || theme === "dark" ? "/brand/mark-light.png" : "/brand/mark.png";
+  return asset(onDark || theme === "dark" ? "/brand/mark-light.png" : "/brand/mark.png");
 }
