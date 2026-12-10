@@ -131,7 +131,10 @@ export function Tour() {
         ))}
       </div>
       <figure className="ln-frame tour-frame">
-        <div className="ln-frame-bar" aria-hidden><i /><i /><i /></div>
+        <div className="ln-frame-bar" aria-hidden>
+          <span className="mac-lights"><i className="mac-close" /><i className="mac-min" /><i className="mac-max" /></span>
+          <span className="mac-title">SafeNIDS — {s.label}</span>
+        </div>
         <div className="tour-stage">
           {list.map((x, i) => (
             <img key={x.key} src={x.src} alt={i === pos.screen ? x.alt : ""} aria-hidden={i !== pos.screen}

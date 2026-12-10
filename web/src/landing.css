@@ -260,10 +260,22 @@
 .ln-tab { min-height: 44px; padding: 0 18px; border-radius: 9px; color: var(--text-2); font-weight: 600; }
 .ln-tab:hover { color: var(--text); }
 .ln-tab.active { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(2, 35, 82, .12); }
-.ln-frame { margin: 0; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 60px -30px rgba(2, 35, 82, .35); animation: frame-in .3s ease; }
+.ln-frame { margin: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 60px -30px rgba(2, 35, 82, .35); animation: frame-in .3s ease; }
 @keyframes frame-in { from { opacity: 0; transform: translateY(8px); } }
-.ln-frame-bar { display: flex; gap: 6px; padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
-.ln-frame-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+/* macOS-style window title bar: close / minimize / zoom lights and a centred title */
+.ln-frame-bar { position: relative; display: flex; align-items: center; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--border); background: linear-gradient(var(--panel), var(--panel-2)); }
+.mac-lights { display: flex; gap: 8px; }
+.mac-lights i { position: relative; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .18); }
+.mac-close { background: #ff5f57; }
+.mac-min { background: #febc2e; }
+.mac-max { background: #28c840; }
+.mac-lights i::after { position: absolute; inset: 0; display: grid; place-items: center; font: 700 9px/1 system-ui, sans-serif; color: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .12s ease; }
+.mac-close::after { content: " d7"; font-size: 11px !important; }
+.mac-min::after { content: "2"; }
+.mac-max::after { content: "+"; }
+.ln-frame:hover .mac-lights i::after { opacity: 1; }
+.mac-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+@media (max-width: 640px) { .mac-title { font-size: 12px; } }
 .ln-frame img { display: block; width: 100%; height: auto; max-height: 720px; object-fit: cover; object-position: top; }
 .ln-caption { color: var(--text-2); margin: 16px 0 0; max-width: 60em; }
 .ln-caption a, .ln-about a { color: var(--accent-text); font-weight: 600; text-decoration: none; }
