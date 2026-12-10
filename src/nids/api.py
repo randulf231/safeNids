@@ -241,8 +241,8 @@ def meta() -> dict:
 # The team comes from the course guidelines. Photos are stored under data/team/ (git-ignored).
 # Only the machine running the API may change them: anyone else can view, not upload.
 TEAM = {
-    "opoola": "Matthew Oluwabusayo Opoola",
     "yancy": "Randulf Koko Yancy Jr",
+    "opoola": "Matthew Oluwabusayo Opoola",
 }
 PHOTO_MAX_BYTES = 5 * 1024 * 1024
 PHOTO_SIZE = 512

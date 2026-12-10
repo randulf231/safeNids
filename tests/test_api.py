@@ -111,8 +111,8 @@ def _png_bytes(size=(40, 30)) -> bytes:
 
 def test_team_photo_upload_and_read(client):
     t = client.get("/api/team").json()
-    assert [m["id"] for m in t["members"]] == ["opoola", "yancy"]
-    assert t["can_edit"] is True and t["members"][0]["photo_version"] is None
+    assert [m["id"] for m in t["members"]] == ["yancy", "opoola"]
+    assert t["can_edit"] is True and t["members"][1]["photo_version"] is None
     assert client.get("/api/team/opoola/photo").status_code == 404
 
     r = client.post("/api/team/opoola/photo", content=_png_bytes(), headers={"Content-Type": "image/png"})
@@ -124,7 +124,7 @@ def test_team_photo_upload_and_read(client):
 
     from PIL import Image
     assert Image.open(BytesIO(photo.content)).size == (512, 512)  # re-encoded square JPEG
-    assert client.get("/api/team").json()["members"][0]["photo_version"] is not None
+    assert client.get("/api/team").json()["members"][1]["photo_version"] is not None
 
 
 def test_team_photo_rejects_bad_input(client):
