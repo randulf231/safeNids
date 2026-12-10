@@ -5,7 +5,7 @@
 Each GET endpoint is called through FastAPI's test client and written to a file whose path mirrors the
 URL (``/api/runs/x`` -> ``runs/x.json``). ``/api/sample`` is random, so for every run and class it writes a
 list of real test packets already classified by that run's model (seeds 0..n-1); the web app picks from
-that list. Team photos are not exported, and uploads are switched off.
+that list. Team photos saved locally are copied in; uploads are switched off.
 """
 from __future__ import annotations
 
@@ -47,10 +47,16 @@ def export(out: Path, n_samples: int) -> dict:
 
     for name in ("health", "data", "runs", "defense", "meta"):
         _write(out, f"{name}.json", get(f"/api/{name}"))
+    # Photos saved through the local app (data/team/<id>.jpg) are published as static files.
     team = get("/api/team")
     team["can_edit"] = False
     for m in team["members"]:
-        m["photo_version"] = None
+        photo = Path(__file__).resolve().parents[2] / "data" / "team" / f"{m['id']}.jpg"
+        if m["photo_version"] and photo.exists():
+            (out / "team").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(photo, out / "team" / f"{m['id']}.jpg")
+        else:
+            m["photo_version"] = None
     _write(out, "team.json", team)
 
     meta = get("/api/meta")

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BrainCircuit, Camera, Database, ExternalLink, Menu, ShieldCheck, Swords, X } from "lucide-react";
-import { api, defaultRun, type RunMetrics, type TeamMember } from "../api";
+import { STATIC, api, asset, defaultRun, type RunMetrics, type TeamMember } from "../api";
 import { ThemeButton } from "../App";
 import { useAsync } from "../components";
 import { useMarkSrc } from "../theme";
@@ -233,7 +233,7 @@ function TeamCard({ m, canEdit, onUploaded }: { m: TeamMember; canEdit: boolean;
         <span className="ln-node-sweep" aria-hidden />
         <div className="ln-avatar">
           {m.photo_version
-            ? <img src={`/api/team/${m.id}/photo?v=${m.photo_version}`} alt={`Photo of ${m.name}`} />
+            ? <img src={STATIC ? asset(`/api-static/team/${m.id}.jpg?v=${m.photo_version}`) : `/api/team/${m.id}/photo?v=${m.photo_version}`} alt={`Photo of ${m.name}`} />
             : <span aria-hidden>{initials(m.name)}</span>}
         </div>
       </div>
