@@ -1,0 +1,132 @@
+{
+  "seed": 3,
+  "steps": 100,
+  "epsilons": [
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "white_box_targeted": {
+    "none": [
+      {
+        "epsilon": 0.5,
+        "n": 21239,
+        "evasion_rate": 0.0008945807241395546
+      },
+      {
+        "epsilon": 1.0,
+        "n": 21239,
+        "evasion_rate": 0.0032016573284994587
+      },
+      {
+        "epsilon": 2.0,
+        "n": 21239,
+        "evasion_rate": 0.019822025519092235
+      },
+      {
+        "epsilon": 4.0,
+        "n": 21239,
+        "evasion_rate": 0.1783982296718301
+      }
+    ],
+    "noise": [
+      {
+        "epsilon": 0.5,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05
+      },
+      {
+        "epsilon": 1.0,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05
+      },
+      {
+        "epsilon": 2.0,
+        "n": 21239,
+        "evasion_rate": 0.002495409388389284
+      },
+      {
+        "epsilon": 4.0,
+        "n": 21239,
+        "evasion_rate": 0.0045670700127124625
+      }
+    ],
+    "adv": [
+      {
+        "epsilon": 0.5,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05
+      },
+      {
+        "epsilon": 1.0,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05
+      },
+      {
+        "epsilon": 2.0,
+        "n": 21239,
+        "evasion_rate": 0.0032958237205141486
+      },
+      {
+        "epsilon": 4.0,
+        "n": 21239,
+        "evasion_rate": 0.0040491548566316685
+      }
+    ]
+  },
+  "transfer_from_none": {
+    "noise": [
+      {
+        "epsilon": 0.5,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05,
+        "source_evasion_rate": 0.0008945807241395546
+      },
+      {
+        "epsilon": 1.0,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05,
+        "source_evasion_rate": 0.0032016573284994587
+      },
+      {
+        "epsilon": 2.0,
+        "n": 21239,
+        "evasion_rate": 0.0008474975281322096,
+        "source_evasion_rate": 0.019822025519092235
+      },
+      {
+        "epsilon": 4.0,
+        "n": 21239,
+        "evasion_rate": 0.0012712462921983143,
+        "source_evasion_rate": 0.1783982296718301
+      }
+    ],
+    "adv": [
+      {
+        "epsilon": 0.5,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05,
+        "source_evasion_rate": 0.0008945807241395546
+      },
+      {
+        "epsilon": 1.0,
+        "n": 21239,
+        "evasion_rate": 4.708319600734498e-05,
+        "source_evasion_rate": 0.0032016573284994587
+      },
+      {
+        "epsilon": 2.0,
+        "n": 21239,
+        "evasion_rate": 0.01191204858985828,
+        "source_evasion_rate": 0.019822025519092235
+      },
+      {
+        "epsilon": 4.0,
+        "n": 21239,
+        "evasion_rate": 0.030415744620744856,
+        "source_evasion_rate": 0.1783982296718301
+      }
+    ]
+  }
+}

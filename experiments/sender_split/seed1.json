@@ -1,0 +1,49 @@
+{
+  "seed": 1,
+  "epsilon": 4.0,
+  "gamma": 1.0,
+  "models": {
+    "none": {
+      "n": 21239,
+      "n_attacker_sent": 13074,
+      "art_pgd": {
+        "all": 0.19341776919817316,
+        "attacker_sent": 0.013002906532048341,
+        "victim_sent": 0.48230251071647273
+      },
+      "wasserstein": {
+        "all": 0.5933895192805687,
+        "attacker_sent": 0.703916169496711,
+        "victim_sent": 0.4164115125535824
+      }
+    },
+    "noise": {
+      "n": 21239,
+      "n_attacker_sent": 13074,
+      "art_pgd": {
+        "all": 0.0034841565045435285,
+        "attacker_sent": 0.0024476059354443937,
+        "victim_sent": 0.005143906919779547
+      },
+      "wasserstein": {
+        "all": 0.005037901972785913,
+        "attacker_sent": 0.004742236499923513,
+        "victim_sent": 0.005511328842620943
+      }
+    },
+    "adv": {
+      "n": 21239,
+      "n_attacker_sent": 13074,
+      "art_pgd": {
+        "all": 0.01125288384575545,
+        "attacker_sent": 0.006271990209576258,
+        "victim_sent": 0.019228413962033068
+      },
+      "wasserstein": {
+        "all": 0.038090305569942084,
+        "attacker_sent": 0.01613890163683647,
+        "victim_sent": 0.07323943661971831
+      }
+    }
+  }
+}

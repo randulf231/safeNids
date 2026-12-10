@@ -1,0 +1,45 @@
+$ C:\Users\User\OneDrive\Desktop\NIDS-Project\.venv\Scripts\python.exe -m nids.train data\processed\features experiments\runs\noise_seed0 --seed 0 --defense noise --threads 4
+{"epoch": 1, "train_loss": 0.4316726950103353, "val_macro_f1": 0.7031308693633274, "elapsed_s": 35.4}
+{"epoch": 2, "train_loss": 0.23394760295810832, "val_macro_f1": 0.7105885473421584, "elapsed_s": 74.1}
+{"epoch": 3, "train_loss": 0.20428411974221375, "val_macro_f1": 0.7205739628097114, "elapsed_s": 112.1}
+{"epoch": 4, "train_loss": 0.1906029494636607, "val_macro_f1": 0.7059482652802962, "elapsed_s": 149.9}
+{"epoch": 5, "train_loss": 0.17735975835663292, "val_macro_f1": 0.7248060474383473, "elapsed_s": 189.3}
+{"epoch": 6, "train_loss": 0.16756781598106937, "val_macro_f1": 0.7153783476792633, "elapsed_s": 227.9}
+{"epoch": 7, "train_loss": 0.16252108825015216, "val_macro_f1": 0.7080706733194009, "elapsed_s": 269.6}
+{"epoch": 8, "train_loss": 0.15576143524332312, "val_macro_f1": 0.7209198853778023, "elapsed_s": 303.2}
+{"epoch": 9, "train_loss": 0.14665991616251384, "val_macro_f1": 0.719050256715912, "elapsed_s": 338.3}
+{
+ "test_accuracy": 0.9980032108724946,
+ "test_macro_f1": 0.7150475762498818,
+ "detection": {
+  "precision": 0.996384127729514,
+  "recall": 0.9957295039654606,
+  "f1": 0.9960567082903014,
+  "false_positive_rate": 0.00037828171671120894
+ },
+ "cost": {
+  "params": 49738,
+  "model_kb": 194.5,
+  "latency_ms_single": 0.409,
+  "throughput_kpps_batched": 468.0,
+  "train_seconds": 338.3,
+  "best_epoch": 5,
+  "cpu_threads": 4,
+  "peak_train_mb": 802.5
+ }
+}
+$ C:\Users\User\OneDrive\Desktop\NIDS-Project\.venv\Scripts\python.exe -m nids.run_attacks experiments\runs\noise_seed0 data\processed\features --threads 4
+fgsm eps=0.25: evasion=0.001 L2=0.13 L0=2.2
+fgsm eps=0.5: evasion=0.001 L2=0.82 L0=4.5
+fgsm eps=1.0: evasion=0.000 L2=0.98 L0=4.5
+fgsm eps=2.0: evasion=0.001 L2=1.96 L0=4.5
+fgsm eps=4.0: evasion=0.001 L2=3.89 L0=4.5
+pgd eps=0.25: evasion=0.001 L2=0.13 L0=2.3
+pgd eps=0.5: evasion=0.003 L2=0.83 L0=4.8
+pgd eps=1.0: evasion=0.004 L2=0.98 L0=5.0
+pgd eps=2.0: evasion=0.006 L2=1.95 L0=5.4
+pgd eps=4.0: evasion=0.004 L2=3.90 L0=5.4
+{
+ "clean_recall": 0.9957295039654606,
+ "pgd_eps4_evasion": 0.003676124045621642
+}

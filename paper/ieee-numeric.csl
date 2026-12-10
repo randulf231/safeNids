@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal IEEE-like numeric style for the Word draft: [1] in text, numbered list in citation order. -->
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only">
+  <info>
+    <title>IEEE numeric (project draft)</title>
+    <id>ieee-numeric-project-draft</id>
+    <updated>2026-12-10T00:00:00+00:00</updated>
+  </info>
+  <macro name="author">
+    <names variable="author">
+      <name and="text" delimiter=", " delimiter-precedes-last="always" initialize-with=". " name-as-sort-order="none" et-al-min="7" et-al-use-first="1"/>
+      <et-al font-style="italic"/>
+      <substitute><text variable="publisher"/></substitute>
+    </names>
+  </macro>
+  <macro name="doi">
+    <choose>
+      <if variable="DOI"><text variable="DOI" prefix=", doi: "/></if>
+      <else-if variable="URL"><text variable="URL" prefix=". [Online]. Available: "/></else-if>
+    </choose>
+  </macro>
+  <citation collapse="citation-number">
+    <sort><key variable="citation-number"/></sort>
+    <layout prefix="[" suffix="]" delimiter=", ">
+      <text variable="citation-number"/>
+    </layout>
+  </citation>
+  <bibliography entry-spacing="0" second-field-align="flush">
+    <layout suffix=".">
+      <text variable="citation-number" prefix="[" suffix="]"/>
+      <group delimiter=", ">
+        <text macro="author"/>
+        <text variable="title" quotes="true"/>
+        <choose>
+          <if type="article-journal">
+            <text variable="container-title" font-style="italic"/>
+            <text variable="volume" prefix="vol. "/>
+            <text variable="issue" prefix="no. "/>
+            <text variable="page" prefix="pp. "/>
+          </if>
+          <else-if type="paper-conference chapter" match="any">
+            <text variable="container-title" prefix="in " font-style="italic"/>
+            <text variable="page" prefix="pp. "/>
+          </else-if>
+          <else>
+            <text variable="container-title" font-style="italic"/>
+            <text variable="publisher"/>
+            <text variable="note"/>
+          </else>
+        </choose>
+        <date variable="issued"><date-part name="year"/></date>
+      </group>
+      <text macro="doi"/>
+    </layout>
+  </bibliography>
+</style>

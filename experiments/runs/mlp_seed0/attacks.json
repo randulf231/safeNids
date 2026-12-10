@@ -1,0 +1,461 @@
+{
+  "run": "mlp_seed0",
+  "pgd_steps": 20,
+  "seed": 0,
+  "test_attacks": 21309,
+  "clean_detected": 21239,
+  "clean_detection_recall": 0.9967150030503543,
+  "epsilons": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "attacks": {
+    "fgsm": [
+      {
+        "epsilon": 0.25,
+        "evasion_rate": 0.00018833278402937992,
+        "budget": {
+          "l2_mean": 0.12584820753747783,
+          "l2_max": 0.25000082360866926,
+          "l0_mean": 2.4442770375253073,
+          "linf_mean": 0.08048781866603913
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.0
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.011019283746556474
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.0
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.0
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 0.5,
+        "evasion_rate": 0.0008474975281322096,
+        "budget": {
+          "l2_mean": 0.8336263685863832,
+          "l2_max": 0.9183219196655475,
+          "l0_mean": 4.874758698620463,
+          "linf_mean": 0.7175525265905335
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.0
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.027548209366391185
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.05555555555555555
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.00024393813728838367
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 1.0,
+        "evasion_rate": 0.019209943970996752,
+        "budget": {
+          "l2_mean": 0.9784617414647456,
+          "l2_max": 1.0186783178038985,
+          "l0_mean": 4.881256179669476,
+          "linf_mean": 0.775456397802103
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.0
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.209366391184573
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.18518518518518517
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.01570961604137191
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 2.0,
+        "evasion_rate": 0.15683412590046614,
+        "budget": {
+          "l2_mean": 1.9556507334520907,
+          "l2_max": 2.037356634949046,
+          "l0_mean": 4.881256179669476,
+          "linf_mean": 1.5607001186924532
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.3392857142857143
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.3746556473829201
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.2777777777777778
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.15368102649168172
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.09734513274336283
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 4.0,
+        "evasion_rate": 0.16055369838504638,
+        "budget": {
+          "l2_mean": 3.8936984079230386,
+          "l2_max": 4.074713383859367,
+          "l0_mean": 4.881256179669476,
+          "linf_mean": 3.1629669943906773
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.3392857142857143
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.4628099173553719
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.2777777777777778
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.15592525735473484
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.10619469026548672
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      }
+    ],
+    "pgd": [
+      {
+        "epsilon": 0.25,
+        "evasion_rate": 0.0003295823720514148,
+        "budget": {
+          "l2_mean": 0.1267444301683294,
+          "l2_max": 0.25000082360866926,
+          "l0_mean": 2.4948914732332033,
+          "linf_mean": 0.08050713793709366
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.0
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.01652892561983471
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.0
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 4.878762745767673e-05
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 0.5,
+        "evasion_rate": 0.0011770799001836244,
+        "budget": {
+          "l2_mean": 0.8327774690396668,
+          "l2_max": 0.9196869370208312,
+          "l0_mean": 4.988841282546259,
+          "linf_mean": 0.7162944026536281
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.0
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.030303030303030304
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.09259259259259259
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.0004390886471190906
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 1.0,
+        "evasion_rate": 0.022741183671547625,
+        "budget": {
+          "l2_mean": 0.9840898260308256,
+          "l2_max": 1.2551293054617068,
+          "l0_mean": 5.105984274212534,
+          "linf_mean": 0.7779255811198158
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.017857142857142856
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.325068870523416
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.18518518518518517
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.017270820120017565
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 2.0,
+        "evasion_rate": 0.17632656904750693,
+        "budget": {
+          "l2_mean": 1.9678171418534485,
+          "l2_max": 2.2908537406965372,
+          "l0_mean": 5.328593624935261,
+          "linf_mean": 1.5818017846468357
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.2857142857142857
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.5399449035812672
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.2777777777777778
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.17158608576864906
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.008849557522123894
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      },
+      {
+        "epsilon": 4.0,
+        "evasion_rate": 0.20038608220726023,
+        "budget": {
+          "l2_mean": 3.760064663237578,
+          "l2_max": 4.345492534271295,
+          "l0_mean": 5.405480484015255,
+          "linf_mean": 3.04155184228016
+        },
+        "per_family": {
+          "recon": {
+            "n": 56,
+            "evasion_rate": 0.32142857142857145
+          },
+          "query_flooding": {
+            "n": 363,
+            "evasion_rate": 0.4490358126721763
+          },
+          "payload_injection": {
+            "n": 54,
+            "evasion_rate": 0.2777777777777778
+          },
+          "length_manipulation": {
+            "n": 72,
+            "evasion_rate": 0.0
+          },
+          "frame_stacking": {
+            "n": 77,
+            "evasion_rate": 0.0
+          },
+          "brute_force_write": {
+            "n": 20497,
+            "evasion_rate": 0.19807776747816755
+          },
+          "replay": {
+            "n": 113,
+            "evasion_rate": 0.0
+          },
+          "delay_response": {
+            "n": 7,
+            "evasion_rate": 0.0
+          }
+        }
+      }
+    ]
+  }
+}

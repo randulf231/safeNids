@@ -1,0 +1,44 @@
+{
+  "seed": 0,
+  "epsilon": 4.0,
+  "gamma": 1.0,
+  "attacks": {
+    "art_pgd": {
+      "evading": 16473,
+      "sampled": 300,
+      "rebuilt": 300,
+      "checks_passed": {
+        "ip_checksum_valid": 300,
+        "tcp_checksum_valid": 300,
+        "scapy_decodes_modbus": 300,
+        "adu_le_260": 300,
+        "mbap_length_consistent": 300,
+        "pdu_fields_unchanged": 300,
+        "features_match": 300
+      },
+      "notes": {
+        "response_tid_changed": 70,
+        "padded": 13,
+        "delayed": 17
+      }
+    },
+    "wasserstein": {
+      "evading": 16439,
+      "sampled": 300,
+      "rebuilt": 300,
+      "checks_passed": {
+        "ip_checksum_valid": 300,
+        "tcp_checksum_valid": 300,
+        "scapy_decodes_modbus": 300,
+        "adu_le_260": 300,
+        "mbap_length_consistent": 300,
+        "pdu_fields_unchanged": 300,
+        "features_match": 300
+      },
+      "notes": {
+        "response_tid_changed": 54,
+        "delayed": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+$ C:\Users\User\OneDrive\Desktop\NIDS-Project\.venv\Scripts\python.exe -m nids.train data\processed\features experiments\runs\adv_seed2 --seed 2 --defense adv --threads 4
+{"epoch": 1, "train_loss": 0.47437896942635294, "val_macro_f1": 0.6838663243217733, "elapsed_s": 51.0}
+{"epoch": 2, "train_loss": 0.24877061443929027, "val_macro_f1": 0.6961118284885303, "elapsed_s": 104.5}
+{"epoch": 3, "train_loss": 0.22098262379999653, "val_macro_f1": 0.7040526495923528, "elapsed_s": 150.1}
+{"epoch": 4, "train_loss": 0.20086523272617612, "val_macro_f1": 0.6964136224180819, "elapsed_s": 197.5}
+{"epoch": 5, "train_loss": 0.18729641150739632, "val_macro_f1": 0.717692508374258, "elapsed_s": 245.3}
+{"epoch": 6, "train_loss": 0.18025747429656072, "val_macro_f1": 0.6955011030077389, "elapsed_s": 294.2}
+{"epoch": 7, "train_loss": 0.1738767567762624, "val_macro_f1": 0.7164981998445716, "elapsed_s": 342.0}
+{"epoch": 8, "train_loss": 0.16451693005321755, "val_macro_f1": 0.7009212728539965, "elapsed_s": 388.9}
+{"epoch": 9, "train_loss": 0.15652137148933853, "val_macro_f1": 0.7180411234684425, "elapsed_s": 437.5}
+{"epoch": 10, "train_loss": 0.15036983057806647, "val_macro_f1": 0.7254476002398091, "elapsed_s": 490.0}
+{"epoch": 11, "train_loss": 0.14974698168533573, "val_macro_f1": 0.717407682211537, "elapsed_s": 538.4}
+{"epoch": 12, "train_loss": 0.14238261779042963, "val_macro_f1": 0.7293527405065617, "elapsed_s": 606.4}
+{"epoch": 13, "train_loss": 0.13771138622024237, "val_macro_f1": 0.7284307818855462, "elapsed_s": 676.2}
+{"epoch": 14, "train_loss": 0.13089113273912073, "val_macro_f1": 0.7309769353369229, "elapsed_s": 733.7}
+{"epoch": 15, "train_loss": 0.12553096650362613, "val_macro_f1": 0.7388717875017102, "elapsed_s": 796.0}
+{"epoch": 16, "train_loss": 0.12209864841673874, "val_macro_f1": 0.7367970637743863, "elapsed_s": 867.2}
+{"epoch": 17, "train_loss": 0.12213033793540293, "val_macro_f1": 0.743307782848581, "elapsed_s": 947.4}
+{"epoch": 18, "train_loss": 0.12101788809523929, "val_macro_f1": 0.7318806816004491, "elapsed_s": 1009.6}
+{"epoch": 19, "train_loss": 0.12078066508637901, "val_macro_f1": 0.7322410559857854, "elapsed_s": 1074.7}
+{"epoch": 20, "train_loss": 0.12033477673118674, "val_macro_f1": 0.7177076903408748, "elapsed_s": 1149.2}
+{
+ "test_accuracy": 0.9988970964284603,
+ "test_macro_f1": 0.7553477241147363,
+ "detection": {
+  "precision": 0.9959673637812998,
+  "recall": 0.9967619315782064,
+  "f1": 0.9963644892693796,
+  "false_positive_rate": 0.0004224964628203113
+ },
+ "cost": {
+  "params": 49738,
+  "model_kb": 194.5,
+  "latency_ms_single": 0.4447,
+  "throughput_kpps_batched": 446.7,
+  "train_seconds": 1149.2,
+  "best_epoch": 17,
+  "cpu_threads": 4,
+  "peak_train_mb": 802.7
+ }
+}
+$ C:\Users\User\OneDrive\Desktop\NIDS-Project\.venv\Scripts\python.exe -m nids.run_attacks experiments\runs\adv_seed2 data\processed\features --threads 4
+fgsm eps=0.25: evasion=0.000 L2=0.20 L0=2.0
+fgsm eps=0.5: evasion=0.000 L2=0.53 L0=2.6
+fgsm eps=1.0: evasion=0.000 L2=0.99 L0=3.1
+fgsm eps=2.0: evasion=0.000 L2=1.87 L0=3.1
+fgsm eps=4.0: evasion=0.000 L2=3.39 L0=3.1
+pgd eps=0.25: evasion=0.000 L2=0.19 L0=1.9
+pgd eps=0.5: evasion=0.000 L2=0.51 L0=2.4
+pgd eps=1.0: evasion=0.001 L2=0.79 L0=2.9
+pgd eps=2.0: evasion=0.003 L2=1.17 L0=2.9
+pgd eps=4.0: evasion=0.003 L2=2.09 L0=2.9
+{
+ "clean_recall": 0.9967619315782064,
+ "pgd_eps4_evasion": 0.0026365348399246705
+}

@@ -5,6 +5,31 @@ __pycache__/
 data/raw/*
 data/processed/*
 results/
-experiments/runs/
 *.pcapng
 *.pcap
+# small sample of rebuilt packets for Wireshark
+!experiments/scapy_check/*.pcap
+
+# baseline papers: licensed PDFs, keep local only
+paper/baselines/
+
+# LaTeX build output
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.pdf
+
+# local tool state
+.claude/scheduled_tasks.lock
+
+# web app
+web/node_modules/
+web/dist/
+
+# team photos uploaded from the web app (personal images)
+data/team/
+
+# private drafts (student IDs)
+docs/email-*.md

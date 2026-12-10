@@ -1,0 +1,783 @@
+% SafeNIDS: adversarial robustness of a deep-learning NIDS for Modbus/TCP smart-grid networks.
+% Written alongside the code: every number here comes from experiments/runs/* or
+% data/processed/*. Sections marked TODO are waiting on work that has not been done yet.
+% Compile with pdflatex + bibtex (or upload the paper/ folder to Overleaf).
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\title{SafeNIDS: Assessing and Improving the Adversarial Robustness of a Deep-Learning Intrusion Detector for Modbus/TCP Smart-Grid Networks}
+
+\author{\IEEEauthorblockN{Randulf Koko Yancy Jr.\ and Matthew Oluwabusayo Opoola}
+\IEEEauthorblockA{Department of Computer Information Systems\\
+Near East University, Nicosia, North Cyprus}}
+
+\maketitle
+
+\begin{abstract}
+Deep-learning network intrusion detection systems (NIDS) report near-perfect accuracy on industrial control
+system (ICS) traffic, but an attacker who knows a detector exists can shape packets to avoid it.
+We study this threat for Modbus/TCP in electrical substations. Starting from the raw packet captures and
+attack-tool logs of the CIC-Modbus-2023 dataset, we build a per-packet labeled corpus of 30.8 million Modbus
+messages (2.0 million attacks across nine attack types) by aligning log entries to packets in time, target and
+direction. On a leakage-safe, time-ordered split, a compact multilayer perceptron (49,738 parameters) detects
+99.7\% of attack packets at a 0.02\% false-alarm rate with 0.39\,ms single-packet latency on a CPU.
+We then let a white-box attacker change only the five features it controls without breaking the attack or
+the protocol (padding, delay and transaction ID). Over five seeds, a targeted PGD attack still hides
+21.8\% $\pm$ 24.7\% of detected attacks at the largest budget, and up to 60.8\% for one seed. Adversarial training in the same feasible region cuts the
+worst-case evasion over our own, ART and transfer PGD attacks from 44.4\% $\pm$ 25.2\% to 3.8\% $\pm$ 6.6\%,
+against 7.4\% $\pm$ 9.4\% for a noise-injection baseline, at a cost of 0.002 clean detection F1 and 1.5$\times$ training time. A
+protocol-constrained Wasserstein attack, which spends the budget unevenly across packets, is much stronger:
+it hides 73.3\% $\pm$ 21.1\% of caught attacks from the undefended model and still about 9\% from both
+defended ones, or about 1\% when only packets the attacker sends are counted; Scapy rebuilds confirm the
+adversarial packets are valid Modbus/TCP. Code, logs and the SafeNIDS web system are at
+\url{https://github.com/randulf231/safeNids}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+intrusion detection, smart grid, Modbus/TCP, adversarial machine learning, deep learning, ICS security
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Substations are increasingly run over IP networks, and Modbus/TCP remains one of the most common protocols
+between control-room software and field devices such as intelligent electronic devices (IEDs). Modbus has no
+authentication or integrity protection~\cite{modbus2012}, so a compromised host on the substation network
+can read and write device registers at will. Network intrusion detection is therefore a key defensive layer,
+and deep-learning detectors are attractive because they can learn attack behaviour that is hard to
+express as signatures~\cite{abdi2024,alhaddad2023,mohammed2025}.
+
+Machine-learning models are, however, known to be vulnerable to adversarial examples: small, deliberate
+input changes that flip a model's decision~\cite{goodfellow2015,madry2018,carlini2017}. For a NIDS, the
+adversary does not control pixels but packets, so a meaningful attack must keep the traffic valid for the
+protocol and still achieve its malicious goal~\cite{apruzzese2022,rosenberg2021,alotaibi2023}.
+
+Our contributions are:
+\begin{enumerate}
+  \item A reproducible labeling pipeline that turns the CIC-Modbus-2023 packet captures and attack logs into a
+        per-packet labeled corpus, including a correction for the compromised-IED scenario, where the logged
+        target is the victim rather than the sender of the malicious packets (Section~\ref{sec:data}).
+  \item A leakage-safe feature set and split, and a baseline deep-learning detector with full accuracy and cost
+        reporting (Sections~\ref{sec:features}--\ref{sec:baseline}).
+  \item Protocol-constrained FGSM, PGD and Wasserstein attacks that move only the five features a Modbus
+        attacker controls, with a per-attack analysis of where evasion is possible (Sections~\ref{sec:attacks}, \ref{sec:wass}).
+  \item Adversarial training compared with a noise-injection baseline in the same feasible region, with
+        accuracy, robustness and cost reported as mean $\pm$ std over five seeds (Section~\ref{sec:defense}).
+  \item SafeNIDS, an open web system that exposes the data, detector, attacks and defense interactively
+        (Section~\ref{sec:system}).
+\end{enumerate}
+
+%=====================================================================
+\section{Background and Related Work}\label{sec:related}
+%=====================================================================
+\subsection{Modbus/TCP in substations}
+A Modbus/TCP message is a 7-byte MBAP header (transaction ID, protocol ID, length, unit ID) followed by a
+protocol data unit made of a function code and its data~\cite{modbus2012}. Nothing authenticates the sender
+or protects the payload, so any host on the network can forge, replay or delay messages.
+
+\subsection{Machine-learning NIDS for ICS}
+Three studies report detection results on CIC-Modbus-2023. Russo et al.~\cite{russo2024} extract flow
+features with Zeek, label them with heuristics and train an LSTM on a 70/30 split, reaching 84.21\% binary
+accuracy. Omar~\cite{omar2026} classifies packets turned into binary images with small CNNs (98.6\% binary,
+94.4$\pm$2.2\% multiclass accuracy over ten seeds). Galli et
+al.~\cite{galli2026} train decision-tree, random-forest and gradient-boosting models on CICFlowMeter flows,
+one per attack scenario, with clean F1 between 0.842 and 1.000. None of these works measures latency or
+throughput, and they differ in labeling, split and metric, so their numbers are not directly comparable with
+each other or with ours (Section~\ref{sec:baseline}), a problem Lamberts et al.~\cite{lamberts2023} find across
+industrial IDS research. On other Modbus/TCP data, Kotsiopoulos et al.~\cite{kotsiopoulos2025} pair a ResNet50
+detector with SDN mitigation, and Amer et al.~\cite{amer2025} model Modbus frame sequences with an automaton.
+
+\subsection{Adversarial attacks on NIDS}
+Gradient-based attacks such as FGSM~\cite{goodfellow2015} and PGD~\cite{madry2018}, and optimisation attacks
+such as C\&W~\cite{carlini2017}, were developed for images. Applying them to network traffic requires
+respecting feature semantics: integer fields, one-hot function codes, and values that cannot change without
+breaking the attack or the protocol~\cite{apruzzese2022,rosenberg2021,alotaibi2023}. For tabular deep
+models, Simonetto et al. show that constrained gradient attacks are effective~\cite{simonetto2024caa} and
+benchmark robustness under domain constraints~\cite{simonetto2024bench}. In ICS, Liu et
+al.~\cite{liu2024lstmed} note that adversarial samples often break protocol specifications.
+
+The only adversarial study on CIC-Modbus-2023 we found is that of Galli et al.~\cite{galli2026}. Working in
+the problem space, they delay malicious packets (jitter) and pad their PDUs with zero bytes while keeping each
+frame within the 260-byte Modbus/TCP limit and correcting the MBAP length. Detection rates fell below 0.5 in
+31 of 45 cases, down to 0.000 for gradient boosting under static jitter in the compromised-IED scenario. Their
+attacker is gray-box, their models are tree ensembles, and no defense is evaluated.
+
+Two other smart-grid studies attack learned detectors on different protocols. Teryak et
+al.~\cite{teryak2023} label IEC~60870-5-104 traffic, train a hierarchical MLP, and attack it with FGSM, PGD
+and C\&W applied directly to min--max normalised features. The binary benign/attack model is reported as
+unaffected; the attack-type model loses about 30\% accuracy, and defensive distillation raises its PGD
+accuracy from 73.8\% to 92\%. No feasibility constraints are placed on the perturbations. Mutua et
+al.~\cite{mutua2024} argue that earlier work ignored traffic-domain constraints, let the attacker change any
+feature, and assumed white-box access; in a grey-box transfer setting on a power-system measurement dataset,
+FGSM lowers XGBoost accuracy from 94.64\% to 72.03\%. They evaluate no defense. Mumrez et
+al.~\cite{mumrez2023} discuss evasion of an ML IDS in the Modbus/TCP problem space on their own testbed.
+Khaw et al.~\cite{khaw2024} evade autoencoder detectors for protective relays, Asif et al.~\cite{asif2025}
+attack LSTM-based detectors on PMU data, and Pasikhani et al.~\cite{pasikhani2026} use a reinforcement-learning
+attacker against AI-protected industrial plants.
+
+On the defense side, Le et al.~\cite{le2026} combine adversarial training, Gaussian noise injection during
+training, median filtering and an isolation forest for IoT and web NIDS; for an MLP with our hidden sizes,
+attacked accuracy under FGSM/PGD rises from 0.944 to 0.970 and from 0.760 to 0.861, and adversarial training
+alone often matches the full pipeline. Two smart-grid works are closest in aim to ours. ADVIS-G~\cite{acharya2026advisg}
+classifies DNP3 session images with MobileNetV3 (macro-F1 0.966) and adds autoencoder blocking; under MIM at
+$\epsilon=0.1$ macro-F1 falls to about 0.5 undefended, 0.7 with adversarial training and 0.92 with blocking.
+Kumar and Srivastava~\cite{kumar2026} put a VAE denoiser before an MLP on Bot-IoT and a gas-pipeline Modbus
+dataset; averaged over FGSM, PGD, noise and GAN attacks, Modbus F1 rises from 0.629 to 0.690. Both perturb
+features without protocol constraints (ADVIS-G notes its attacks are not protocol-aware) and report single
+runs. Other defenses purify inputs~\cite{alcober2026} or switch between plain and robust models~\cite{ahlawat2026}.
+
+Our work fills the gap between these lines: a deep detector on CIC-Modbus-2023, white-box gradient attacks
+restricted to features a Modbus attacker can actually change, and adversarial training compared against a
+noise-injection baseline on the same data, with cost and five-seed statistics.
+
+%=====================================================================
+\section{Dataset and Labeling}\label{sec:data}
+%=====================================================================
+\subsection{CIC-Modbus-2023}
+CIC-Modbus-2023~\cite{cicmodbus2023,boakye2023pst,boakye2023sc} was recorded in a simulated substation built from Docker containers:
+a secure and a normal SCADA HMI (185.175.0.2, .3), three IEDs (IED1A .4, IED1B .5, IED4C .8), a central agent
+(.6) and an attacker host (.7). Traffic was captured per device with tcpdump and network-wide on the Docker
+bridge. It contains four scenarios: normal operation, an \emph{external} attacker
+(185.175.0.7) that joins the network, a \emph{compromised SCADA HMI} that issues attacks among its normal
+polls, and a \emph{compromised IED} that poisons its replies. The release ships 3.7\,GB of compressed
+packet captures and the logs of the attack tools, but no labeled table, so labels must be built.
+
+\subsection{From logs to packet labels}
+We verified that log timestamps and capture timestamps share a clock (median offset 0.000\,s on matching
+events), so each logged attack becomes a time window from its start entry to its ``Complete'' entry; a start
+without an end lasts 1\,s. Each Modbus request uses its own short TCP connection and client ports are reused
+throughout the day, so connections cannot separate attack from benign traffic. Labels are therefore
+assigned per packet by time window, target and direction:
+\begin{itemize}
+  \item \textbf{Compromised SCADA:} a Modbus packet gets the attack's label if it falls inside the window
+        ($\pm0.5$\,s) and is a request to the logged target or a response from it.
+  \item \textbf{Compromised IED:} the logged target is the polling HMI, and the attack lives in the replies of
+        the compromised IED. Replies from that IED to the target that carry the logged transaction ID inside
+        the window are labeled as attacks; the HMI's own requests remain benign. All 848 logged windows were
+        matched.
+  \item \textbf{External:} every packet to or from the attacker is an attack.
+  \item \textbf{Normal operation:} all packets are benign.
+\end{itemize}
+One log file (compromised SCADA, 2023-03-21) has corrupted timestamps, leaving 8,306 rows unusable; with
+that day included a first model had a 6\% false-alarm rate from unlabeled brute-force traffic, so it is excluded.
+
+A custom pcap parser written with Python's \texttt{struct} module (Scapy was too slow at this scale) extracts
+IPv4, TCP and MBAP fields from 170 captures. The result is 30,764,128 Modbus messages, of which 1,990,801
+are attacks (Table~\ref{tab:data}), with 705,981 attack windows matched.
+
+\begin{table}[t]
+\centering
+\caption{Labeled Modbus messages per scenario.}
+\label{tab:data}
+\begin{tabular}{lrrr}
+\toprule
+Scenario & Captures & Benign & Attack \\
+\midrule
+Normal operation   & 62 & 12,434,439 & 0 \\
+Compromised IED    & 43 & 6,695,198 & 2,228 \\
+Compromised SCADA  & 57 & 8,994,231 & 1,791,740 \\
+External attacker  & 8  & 649,459 & 196,833 \\
+\midrule
+Total              & 170 & 28,773,327 & 1,990,801 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Features and Split}\label{sec:features}
+%=====================================================================
+Each packet is described by 30 features (Table~\ref{tab:features}). Header fields alone cannot reveal
+delay, replay or flooding attacks, so four context features are computed per conversation (client--server
+pair) over the full capture before any sampling. IP addresses, ports, timestamps and raw transaction IDs are
+deliberately excluded: they identify hosts and moments rather than behaviour and would let the model
+memorise the testbed.
+
+\begin{table}[t]
+\centering
+\caption{Detector input features (30).}
+\label{tab:features}
+\begin{tabular}{p{0.28\columnwidth}p{0.62\columnwidth}}
+\toprule
+Group & Features \\
+\midrule
+IP/TCP header & \texttt{ip\_len}, \texttt{ttl}, \texttt{tcp\_window}, \texttt{payload\_len}, SYN/FIN/RST/PSH/ACK flags \\
+Modbus (MBAP/PDU) & \texttt{is\_request}, \texttt{mb\_len}, \texttt{mb\_unit}, \texttt{mb\_exception}, \texttt{mb\_addr}, \texttt{mb\_qty}, \texttt{mb\_frames}, \texttt{mb\_len\_mismatch}, one-hot function code (1--6, 15, 16, other) \\
+Conversation context & $\log(1{+}\Delta t)$ since previous packet in the same direction; $\log(1{+}$response latency$)$; $\log(1{+}$packets in the last second$)$; $\log(1{+}|\Delta\,$transaction ID$|)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per-device and network-wide captures contain copies of the same packets, so a random row split would leak
+test packets into training. We split each scenario by time (first 70\% train, next 15\% validation, last
+15\% test) and drop duplicates within each split. To keep training tractable, benign packets are sampled at
+5\% and brute-force writes at 10\% per capture (seed 0); all other attack packets are kept. The final split
+has 1,483,152 rows (Table~\ref{tab:split}).
+
+\begin{table}[t]
+\centering
+\caption{Packets per class in the time-ordered split.}
+\label{tab:split}
+\begin{tabular}{lrrr}
+\toprule
+Class & Train & Val. & Test \\
+\midrule
+Benign               & 900,555 & 187,881 & 203,552 \\
+Brute-force write    & 125,995 & 30,275 & 20,498 \\
+Query flooding       & 6,847 & 1,597 & 377 \\
+Replay               & 1,404 & 399 & 125 \\
+Frame stacking       & 767 & 244 & 77 \\
+Payload injection    & 701 & 169 & 65 \\
+Recon                & 588 & 176 & 66 \\
+Length manipulation  & 499 & 107 & 82 \\
+Delay response       & 35 & 9 & 7 \\
+False data injection & 34 & 9 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Baseline Detector}\label{sec:baseline}
+%=====================================================================
+\subsection{Model and training}
+The detector is a multilayer perceptron implemented in PyTorch~\cite{pytorch}: a fixed standardisation layer
+(training mean and standard deviation, so the model takes raw feature values, which simplifies attacks in
+feature space), three hidden layers of 256, 128 and 64 ReLU units with dropout 0.1, and a 10-way output.
+It has 49,738 parameters (194.5\,KB). Training uses Adam (learning rate $10^{-3}$, batch 2,048) with
+cross-entropy weighted by the square root of inverse class frequency, for at most 20 epochs with early
+stopping on validation macro-F1 (patience 4). The best epoch was 14; training took 5.9 minutes on 4 CPU
+threads.
+
+\subsection{Results}
+On the held-out test split the detector reaches 99.85\% accuracy. Treating every attack class as
+``attack'', it detects 99.67\% of attack packets with precision 99.82\% (detection F1 0.997) and a
+false-positive rate of 0.019\%. Single-packet inference takes 0.39\,ms; batched throughput is 492,000
+packets/s on CPU.
+
+Telling attack types apart is harder (macro-F1 0.743, Table~\ref{tab:perclass} and
+Fig.~\ref{fig:perclass}). Volumetric and
+malformed-packet attacks are recognised well. Replay (F1 0.55) and delay response (F1 0.42) are mostly
+detected as attacks but confused with other classes or over-predicted. False data injection is never
+recognised (F1 0.00): those packets are well-formed replies whose only anomaly is the register values they
+carry, which our features do not yet include.
+
+\begin{table}[t]
+\centering
+\caption{Per-class test results of the baseline detector (seed 0).}
+\label{tab:perclass}
+\begin{tabular}{lrrrr}
+\toprule
+Class & Precision & Recall & F1 & Support \\
+\midrule
+Benign               & 1.000 & 1.000 & 1.000 & 203,552 \\
+Brute-force write    & 0.999 & 0.991 & 0.995 & 20,498 \\
+Frame stacking       & 0.938 & 0.987 & 0.962 & 77 \\
+Length manipulation  & 0.973 & 0.878 & 0.923 & 82 \\
+Query flooding       & 0.873 & 0.912 & 0.892 & 377 \\
+Recon                & 0.875 & 0.848 & 0.862 & 66 \\
+Payload injection    & 0.825 & 0.800 & 0.813 & 65 \\
+Replay               & 0.423 & 0.808 & 0.555 & 125 \\
+Delay response       & 0.269 & 1.000 & 0.424 & 7 \\
+False data injection & 0.000 & 0.000 & 0.000 & 12 \\
+\midrule
+Macro average        & & & 0.743 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-perclass-f1.png}
+\caption{Per-class test F1 of the baseline detector (seed 0), with test support in brackets. The dashed line
+is the macro-F1.}
+\label{fig:perclass}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{ui-detector.png}
+\caption{Detector view of SafeNIDS: metrics, per-class F1, confusion matrix, training curve, inference cost and
+a live check on real test packets.}
+\label{fig:ui-detector}
+\end{figure*}
+
+Over five seeds, the undefended detector reaches detection F1 0.9976 $\pm$ 0.0002, a false-positive rate of
+0.015\% $\pm$ 0.004\%, and macro-F1 0.757 $\pm$ 0.011 (Table~\ref{tab:defense}), so the seed-0 figures above
+are representative.
+
+%=====================================================================
+\section{Protocol-Constrained Adversarial Attacks}\label{sec:attacks}
+%=====================================================================
+\subsection{Threat model}
+We consider a white-box adversary that has already compromised a host on the substation network and wants its
+malicious Modbus traffic classified as benign. The adversary knows the model and its gradients, the
+strongest case for the attacker. It does not control the feature vector directly: it controls the packets it sends, and the monitor derives the features.
+So a perturbation is admissible only if the attacker could realise it by sending different packets that still
+carry out the attack and still parse as Modbus/TCP, the problem-space view
+of~\cite{apruzzese2022,rosenberg2021,mutua2024}.
+
+\subsection{What the attacker may change}
+Of the 30 features, only five can be moved by an attacker without destroying the attack or the protocol, each
+in a fixed direction:
+\begin{itemize}
+  \item \textbf{Padding} raises \texttt{payload\_len}; \texttt{ip\_len} and \texttt{mb\_len} follow byte for
+        byte, and the frame may not exceed 260 bytes. The attacker appends junk bytes after the valid PDU.
+  \item \textbf{Jitter} raises \texttt{log\_dt\_prev} and \texttt{log\_resp\_latency} (the attacker can only
+        delay, never speed up) and lowers \texttt{log\_rate\_1s} (slower traffic).
+  \item \textbf{Transaction ID} moves \texttt{log\_tid\_jump} either way, since the attacker chooses it.
+\end{itemize}
+Every other feature---the function code, register address and quantity, unit ID, TCP flags, the
+request/response role---carries the attack's meaning or the connection's identity and is held fixed. Galli et al.~\cite{galli2026} used the same padding and jitter channels against tree models.
+
+\subsection{Attacks}
+We implement FGSM~\cite{goodfellow2015} and PGD~\cite{madry2018} in PyTorch~\cite{pytorch}. Gradients are taken
+in standardized feature space (the units the model sees), so one unit of budget is one standard deviation and
+the $L_2$ budget is comparable across features. After each step the perturbation is (i) masked to the five
+mutable features, (ii) clipped to the allowed direction and to the range seen in training traffic, (iii)
+re-coupled so \texttt{ip\_len} and \texttt{mb\_len} track \texttt{payload\_len} and no frame passes 260 bytes,
+and (iv) projected back onto the $L_2$ budget. Padding is rounded to whole bytes as the final step. PGD uses
+20 steps with $\alpha = 2.5\,\epsilon/20$ and raises the loss of the packet's true class (untargeted); a
+targeted variant that lowers the loss of the benign class is evaluated in Section~\ref{sec:check}. By construction every adversarial example is a packet the attacker
+could send; the six constraint invariants are checked by unit tests.
+
+\subsection{Results}
+We attack only the 21,239 test attack packets the clean detector actually catches (99.67\% of all attack
+packets), so the evasion rate is the share of genuine catches an adversary turns into misses.
+Table~\ref{tab:attacks} and Fig.~\ref{fig:attack-curve} report evasion rate and mean perturbation budget
+over a sweep of $\epsilon$. Even at
+the largest budget ($\epsilon=4$, about four standard deviations across roughly five features), PGD evades only
+20.0\% of caught attacks and FGSM 16.1\%; below $\epsilon=1$ the detector is almost untouched. Targeted and
+Wasserstein attacks are much stronger (Sections~\ref{sec:check}, \ref{sec:wass}).
+
+\begin{table}[t]
+\centering
+\caption{Evasion rate and mean perturbation budget (standardized $L_2$, and $L_0$ = features changed) against
+\texttt{mlp\_seed0}, over the 21,239 attack packets the clean model detects.}
+\label{tab:attacks}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{FGSM} & \multicolumn{3}{c}{PGD (20 steps)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$\epsilon$ & Evasion & $L_2$ & $L_0$ & Evasion & $L_2$ & $L_0$ \\
+\midrule
+0.25 & 0.0\%  & 0.13 & 2.4 & 0.0\%  & 0.13 & 2.5 \\
+0.5  & 0.1\%  & 0.83 & 4.9 & 0.1\%  & 0.83 & 5.0 \\
+1.0  & 1.9\%  & 0.98 & 4.9 & 2.3\%  & 0.98 & 5.1 \\
+2.0  & 15.7\% & 1.96 & 4.9 & 17.6\% & 1.97 & 5.3 \\
+4.0  & 16.1\% & 3.89 & 4.9 & 20.0\% & 3.76 & 5.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-attack-curve.png}
+\caption{Evasion rate against perturbation budget for FGSM and PGD-20 (\texttt{mlp\_seed0}). Evasion stays near
+zero below $\epsilon=1$ and levels off between $\epsilon=2$ and $4$.}
+\label{fig:attack-curve}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-attack-family.png}
+\caption{PGD-20 evasion per attack type at $\epsilon=4$ ($n$ in brackets).}
+\label{fig:attack-family}
+\end{figure}
+
+Where the evasion lands is more telling (Fig.~\ref{fig:attack-family}). At $\epsilon=4$, PGD breaks attacks
+shaped by timing and size---query flooding (44.9\%), reconnaissance (32.1\%), payload injection (27.8\%),
+brute-force writes (19.8\%)---and, over five seeds, replay (18.8\% $\pm$ 13.4\%), because the transaction-ID
+jump that betrays it is attacker-controlled. Length manipulation and delay response are never evaded, and
+frame stacking rarely: their signature lies in fields the attacker cannot change (see also
+Fig.~\ref{fig:ui-attack}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{ui-attack-lab.png}
+\caption{Attack Lab view of SafeNIDS: evasion curve, per-attack evasion, mutable features and budget.}
+\label{fig:ui-attack}
+\end{figure*}
+
+%=====================================================================
+\section{Defense}\label{sec:defense}
+%=====================================================================
+\subsection{Defenses compared}
+We compare three training regimes that differ only in how each batch is augmented. For every attack packet in
+a batch, one moved copy is appended with the packet's true label; benign packets are never moved, since the
+adversary controls only its own traffic.
+\begin{itemize}
+  \item \textbf{No defense}: no copies are added.
+  \item \textbf{Noise injection}: the copy is moved by Gaussian noise ($\sigma=1$ standard deviation per
+        feature) on the five mutable features, then projected onto the same feasible region as the attack
+        (allowed directions, 260-byte limit, $L_2$ budget $\epsilon_{\text{train}}=2$). Unlike Le et
+        al.~\cite{le2026}, who add noise to every feature, we restrict it to the features an attacker can move,
+        so that both defenses see the same perturbation space.
+  \item \textbf{Adversarial training}~\cite{madry2018}: the copy is moved by the constrained PGD of
+        Section~\ref{sec:attacks} (5 steps, $\epsilon_{\text{train}}=2$), crafted against the current model
+        with dropout off.
+\end{itemize}
+The only difference between the two defenses is a random versus a worst-case direction. Everything else---architecture, class weights, optimiser, early stopping on
+clean validation macro-F1---is identical. Each regime is trained with five seeds (0--4), which change the
+initialisation, batch order and noise; the data split is fixed.
+
+\subsection{Evaluation}
+Every trained model is attacked white-box with FGSM and PGD-20 at $\epsilon \in \{0.25, 0.5, 1, 2, 4\}$,
+crafted against that model itself, so a defended model faces an attacker who knows the defense. Since the
+adversary alters only its own packets, robust detection F1 keeps the clean false positives and loses the
+evaded catches. Latency
+(one packet) and throughput (batch of 65,536) are measured on an idle four-thread CPU; training time and peak
+memory under the same two-job load for every run. All results are mean $\pm$ sample
+standard deviation over the five seeds.
+
+\subsection{Results}
+Table~\ref{tab:defense} summarises the fifteen runs, and Fig.~\ref{fig:defense-curve} plots evasion against
+budget. Three findings stand out.
+
+\emph{Without a defense, robustness depends on the seed.} The five undefended models have almost identical
+clean scores (detection F1 0.9976 $\pm$ 0.0002), yet PGD-20 at $\epsilon=4$ evades between 2.5\% and 22.4\%
+of the attacks they catch (11.6\% $\pm$ 9.4\%). Clean accuracy says little about robustness, and a
+single-seed figure can be far from typical.
+
+\emph{Both defenses cut evasion, adversarial training more and more reliably.} At $\epsilon=4$, noise
+injection lowers PGD evasion to 2.0\% $\pm$ 4.0\% and adversarial training to 0.3\% $\pm$ 0.2\%. The mean gap
+is small, but the spread is not: four noise-trained models stay below 0.5\% while one (seed 2) still lets
+9.1\% through, whereas no adversarially trained model exceeds 0.6\%. Detection F1 under attack rises
+from 0.934 to 0.986 and 0.994. FGSM, a weaker attack, evades no more than 0.1\% of attacks against either
+defended model.
+
+\emph{The price is small.} Both defenses lose about 0.002 detection F1 and 0.015--0.019 macro-F1 on clean
+traffic, and raise the false-positive rate from 0.015\% to 0.044--0.053\% of benign packets. Adversarial
+training takes 1.5$\times$ as long to train (15.5 versus 10.3 minutes); peak memory grows by about 2\%.
+All three regimes produce the same network, so latency and throughput differences in Table~\ref{tab:defense}
+are timer noise.
+
+Per attack type (Fig.~\ref{fig:defense-family}), payload injection is the hardest to protect (6.3\% $\pm$
+5.8\% under adversarial training, 27.4\% $\pm$ 2.0\% undefended).
+
+\begin{table}[t]
+\centering
+\caption{Defense comparison, mean $\pm$ sample std over five seeds. Evasion is measured on the attack packets
+each model detects on clean traffic.}
+\label{tab:defense}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.34\columnwidth}ccc}
+\toprule
+ & No defense & Noise inj. & Adv.\ training \\
+\midrule
+Detection F1, clean & 0.9976 $\pm$ 0.0002 & 0.9961 $\pm$ 0.0014 & 0.9958 $\pm$ 0.0020 \\
+False-positive rate, clean (\%) & 0.015 $\pm$ 0.004 & 0.044 $\pm$ 0.029 & 0.053 $\pm$ 0.042 \\
+Macro-F1, clean & 0.757 $\pm$ 0.011 & 0.738 $\pm$ 0.016 & 0.742 $\pm$ 0.017 \\
+FGSM evasion, $\epsilon=4$ (\%) & 4.3 $\pm$ 6.7 & 0.0 $\pm$ 0.0 & 0.0 $\pm$ 0.0 \\
+PGD-20 evasion, $\epsilon=2$ (\%) & 4.1 $\pm$ 7.6 & 0.6 $\pm$ 0.4 & 0.5 $\pm$ 0.3 \\
+PGD-20 evasion, $\epsilon=4$ (\%) & 11.6 $\pm$ 9.4 & 2.0 $\pm$ 4.0 & 0.3 $\pm$ 0.2 \\
+Detection F1 under PGD-20, $\epsilon=4$ & 0.9338 $\pm$ 0.0532 & 0.9858 $\pm$ 0.0221 & 0.9941 $\pm$ 0.0030 \\
+Training time (min) & 10.3 $\pm$ 0.4 & 9.7 $\pm$ 4.0 & 15.5 $\pm$ 2.8 \\
+Peak training memory (MB) & 785 $\pm$ 1 & 803 $\pm$ 0 & 804 $\pm$ 2 \\
+Best epoch & 17.6 $\pm$ 2.3 & 13.0 $\pm$ 7.3 & 14.0 $\pm$ 4.3 \\
+Latency, one packet (ms) & 0.256 $\pm$ 0.020 & 0.316 $\pm$ 0.041 & 0.373 $\pm$ 0.196 \\
+Throughput (K packets/s) & 552 $\pm$ 9 & 481 $\pm$ 30 & 488 $\pm$ 56 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig-defense-curve.png}
+\caption{Evasion against budget per training regime, FGSM (left) and PGD-20 (right); mean $\pm$ std, five
+seeds.}
+\label{fig:defense-curve}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-defense-family.png}
+\caption{PGD-20 evasion per attack type at $\epsilon=4$ for each training regime (mean $\pm$ std, five
+seeds).}
+\label{fig:defense-family}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig-defense-cost.png}
+\caption{Cost of each training regime (mean $\pm$ std, five seeds). All three regimes yield the same network,
+so inference cost differences are measurement noise.}
+\label{fig:defense-cost}
+\end{figure*}
+
+\subsection{Is the robustness real?}\label{sec:check}
+A defense can look robust because it hides useful gradients rather than because it classifies perturbed
+packets correctly~\cite{carlini2017}. Untargeted PGD can also push a packet into another attack class, which is still
+an alarm. We therefore re-attacked all fifteen models in three further ways:
+\begin{itemize}
+  \item \textbf{Targeted PGD-100}: 100 steps that lower the loss of the \emph{benign} class, the attacker's actual
+        goal, under the same constraints.
+  \item \textbf{Transfer}: the targeted PGD-100 packets crafted against the undefended model of the same seed are
+        replayed, unchanged, against the noise-trained and adversarially trained models. If a defense only masked
+        gradients, these packets would evade it more easily than its own white-box attack does.
+  \item \textbf{ART}: targeted $L_2$ PGD-100 from the Adversarial Robustness Toolbox~\cite{art}, limited to
+        the five mutable features and training ranges, then passed through our protocol projection.
+\end{itemize}
+Table~\ref{tab:check} and Fig.~\ref{fig:check} give the results at $\epsilon=4$.
+
+\begin{table}[t]
+\centering
+\caption{Evasion (\%) at $\epsilon=4$, mean $\pm$ std over five seeds. ``Worst case'' takes, for each model,
+the highest of the four attacks before averaging.}
+\label{tab:check}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+Attack & No defense & Noise inj. & Adv.\ training \\
+\midrule
+PGD-20, untargeted & 11.6 $\pm$ 9.4 & 2.0 $\pm$ 4.0 & 0.3 $\pm$ 0.2 \\
+PGD-100, targeted to benign & 21.8 $\pm$ 24.7 & 3.2 $\pm$ 4.7 & 0.4 $\pm$ 0.5 \\
+Transfer from undefended & -- & 1.2 $\pm$ 2.4 & 0.8 $\pm$ 1.3 \\
+ART PGD-100 ($L_2$), projected & 44.4 $\pm$ 25.2 & 7.4 $\pm$ 9.4 & 3.8 $\pm$ 6.7 \\
+\midrule
+Worst case per model & 44.4 $\pm$ 25.2 & 7.4 $\pm$ 9.4 & 3.8 $\pm$ 6.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig-robust-check.png}
+\caption{Evasion at $\epsilon=4$ under untargeted PGD-20, targeted PGD-100 and transfer from the undefended model.
+Bars are means over five seeds; dots are the individual seeds.}
+\label{fig:check}
+\end{figure}
+
+The targeted attack nearly doubles mean evasion against the undefended detector, to 21.8\% (60.8\% on seed 0,
+against 20.0\% untargeted), while two undefended seeds stay below 2\%.
+
+The defended models hold. Targeted PGD-100 evades 3.2\% $\pm$ 4.7\% against noise injection and 0.4\% $\pm$
+0.5\% against adversarial training. Transfer evades them less than their own white-box attack on average (1.2\%
+and 0.8\%), which is the opposite of what gradient masking produces. ART's PGD, which takes normalised
+$L_2$ steps where ours takes sign steps, is clearly stronger: 44.4\% against the undefended detector, and up to
+15.6\% against one adversarially trained model (seed 3). Our own PGD therefore understates the threat, and
+we report the worst of the four attacks: adversarial training lets through 3.8\% $\pm$ 6.6\% of caught
+attacks (at most 15.6\%), noise injection 7.4\% $\pm$ 9.4\% (at most 18.4\%), and no defense 44.4\% $\pm$
+25.2\% (at most 77.6\%).
+
+\subsection{Wasserstein attack}\label{sec:wass}
+The attacks above give every packet the same $L_2$ ball. A Wasserstein adversary~\cite{sinha2018} instead
+moves the whole distribution of its packets and pays a transport cost $c(x,x')=\|x'-x\|_2^2$ in
+standardised units, so packets that are cheap to hide can move further while others stay put. (Pixel-space versions~\cite{wong2019} do not apply to packet features.) Each packet solves $\max_{x'} \min(m(x'),\kappa) - \gamma\,c(x,x')$, where $m$ is the benign logit
+margin and $\kappa=1$, with 200 Adam steps (step 0.1) under the same projection as PGD; the cheapest evading
+iterate is kept. The Wasserstein-2 distance between clean and adversarial packets is at most
+$\sqrt{\overline{c}}$; a smaller $\gamma$ means a larger budget. ``Best of $\gamma$'' sends, per packet, the
+cheapest version that evades over all four values.
+
+\begin{table}[t]
+\centering
+\caption{Wasserstein attack: evasion (\%), mean $\pm$ std over five seeds, with the mean $W_2$ bound in
+brackets.}
+\label{tab:wass}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+$\gamma$ & No defense & Noise inj. & Adv.\ training \\
+\midrule
+3   & 23.1 $\pm$ 12.2 (1.5) & 0.9 $\pm$ 1.1 (1.0) & 2.2 $\pm$ 2.9 (1.1) \\
+1   & 55.9 $\pm$ 23.7 (2.3) & 5.0 $\pm$ 6.4 (2.2) & 7.7 $\pm$ 8.1 (2.3) \\
+0.3 & 66.4 $\pm$ 25.0 (2.8) & 8.3 $\pm$ 10.6 (3.6) & 8.1 $\pm$ 9.3 (3.2) \\
+0.1 & 73.3 $\pm$ 21.2 (3.5) & 8.4 $\pm$ 10.6 (6.8) & 4.8 $\pm$ 7.8 (5.7) \\
+\midrule
+Best of $\gamma$ & 73.3 $\pm$ 21.1 & 8.5 $\pm$ 10.5 & 9.0 $\pm$ 9.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:wass} shows that this attack is far stronger than PGD. At $\gamma=1$ the $W_2$ bound (2.3) is
+close to the per-packet budget $\epsilon=2$, yet the undefended detector loses 55.9\% $\pm$ 23.7\% of its
+catches against 5.3\% $\pm$ 9.4\% for targeted PGD-100 at $\epsilon=2$, and up to 92.8\% for one seed. Both
+defenses still cut evasion by roughly an order of magnitude, but not to the PGD level: adversarial training
+lets through 9.0\% $\pm$ 9.3\% (at most 19.8\%) and noise injection 8.5\% $\pm$ 10.5\% (at most 20.0\%). The
+advantage of adversarial training over noise disappears. A
+defense trained against an $L_2$ ball therefore does not cover an adversary that spends its budget unevenly.
+
+\subsection{Problem-space validation}\label{sec:scapy}
+For 300 evading ART and 300 evading Wasserstein packets (seed 0, undefended), we took each original frame from
+the raw capture and rebuilt it with Scapy: zero padding after the PDU with the MBAP length raised to match, the
+new transaction ID, and the delayed timestamp. All 600 frames have valid IP and TCP checksums (checked
+independently of Scapy), decode as Modbus/TCP, stay within 260 bytes with consistent MBAP lengths and unchanged
+function code, unit, address and quantity, and re-extract to exactly the adversarial byte features. Both sets
+are released as pcap files for Wireshark.
+
+The rebuild also exposed a gap: 38\% of detected attack packets are replies sent by the victim, which the
+attacker cannot pad, delay or renumber. Table~\ref{tab:sender} splits evasion by sender. On attacker-sent
+packets both defenses hold at about 1\%; most of their residual evasion came from victim replies. The
+undefended detector stays highly vulnerable, with extreme spread across seeds (1.3\% to 95.9\% under ART).
+
+\begin{table}[t]
+\centering
+\caption{Evasion (\%) over all detected attack packets and over attacker-sent packets only (ART PGD-100 at
+$\epsilon=4$, Wasserstein at $\gamma=1$), mean $\pm$ std over five seeds.}
+\label{tab:sender}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+ & No defense & Noise inj. & Adv.\ training \\
+\midrule
+ART, all & 44.4 $\pm$ 25.2 & 7.4 $\pm$ 9.4 & 3.8 $\pm$ 6.7 \\
+ART, attacker-sent & 38.4 $\pm$ 39.4 & 1.1 $\pm$ 1.0 & 0.7 $\pm$ 0.8 \\
+Wasserstein, all & 55.9 $\pm$ 23.7 & 5.0 $\pm$ 6.4 & 7.7 $\pm$ 8.1 \\
+Wasserstein, attacker-sent & 61.8 $\pm$ 38.9 & 1.0 $\pm$ 0.9 & 1.0 $\pm$ 0.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{ui-defense.png}
+\caption{Defense view of SafeNIDS: evasion per regime, PGD curve, per-attack breakdown and five-seed comparison.}
+\label{fig:ui-defense}
+\end{figure*}
+
+%=====================================================================
+\section{The SafeNIDS System}\label{sec:system}
+%=====================================================================
+SafeNIDS exposes the pipeline as an interactive web system (Fig.~\ref{fig:arch}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig-architecture.png}
+\caption{SafeNIDS pipeline: offline stages feed a FastAPI backend and a React web app.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Implementation}
+The data pipeline (Python 3.11, NumPy, pandas, scikit-learn), models and attacks (PyTorch~\cite{pytorch})
+are command-line modules covered by unit tests.
+
+\subsection{User interface}
+The landing page (Fig.~\ref{fig:ui-landing}) shows the testbed devices and a live feed in which every row is a
+real test packet classified by the trained detector. The dashboard (Fig.~\ref{fig:ui-overview}), data
+(Fig.~\ref{fig:ui-data}), detector (Fig.~\ref{fig:ui-detector}), attack-lab (Fig.~\ref{fig:ui-attack}) and
+defense (Fig.~\ref{fig:ui-defense}) views read their numbers directly from the experiment outputs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{ui-landing-light.png}\hfill
+\includegraphics[width=0.49\textwidth]{ui-landing-dark.png}
+\caption{SafeNIDS landing page (light and dark themes) with the testbed devices and a live feed of real test
+packets classified by the detector.}
+\label{fig:ui-landing}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{ui-overview.png}
+\caption{Dashboard overview: links to the four stages and headline results of the baseline detector.}
+\label{fig:ui-overview}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{ui-data.png}
+\caption{Data view: attacks by type (log scale), messages per scenario, and the time-ordered split.}
+\label{fig:ui-data}
+\end{figure}
+
+%=====================================================================
+\section{Comparison with Published Work}\label{sec:compare}
+%=====================================================================
+Table~\ref{tab:compare} sets our results beside the closest published work. The studies use different
+datasets, labels, splits and metrics (accuracy, F1, detection rate), so the table is a map of what each work
+measures rather than a ranking. As Section~\ref{sec:related} shows, prior work omits cost, defenses or protocol
+constraints. Our study is the first we know of to combine a deep detector on CIC-Modbus-2023,
+protocol-valid attacks, and a defense comparison with cost and multi-seed statistics.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison with published work (2023--2026). Values as reported; n/r = not reported; metrics are not
+directly comparable.}
+\label{tab:compare}
+\footnotesize
+\begin{tabular}{p{0.11\textwidth}p{0.12\textwidth}p{0.1\textwidth}p{0.14\textwidth}p{0.15\textwidth}p{0.13\textwidth}p{0.1\textwidth}p{0.06\textwidth}}
+\toprule
+Work & Data & Model & Clean result & Attack (threat model) & Under attack & Defense & Cost / runs \\
+\midrule
+Russo et al.~\cite{russo2024} 2024 & CIC-Modbus-2023 (Zeek flows) & LSTM & 84.21\% accuracy & none & n/r & none & n/r / 1 \\
+Omar~\cite{omar2026} 2026 & CIC-Modbus-2023 (packet images) & CNN & 98.6\% binary acc.; 94.4$\pm$2.2\% multiclass & none & n/r & none & params only / 10 \\
+Galli et al.~\cite{galli2026} 2026 & CIC-Modbus-2023 (flows) & DT, RF, HGB & F1 0.842--1.000 & jitter, padding (gray-box, problem space) & detection $<$0.5 in 31 of 45 cases, min.\ 0.000 & none & n/r / 1 \\
+Teryak et al.~\cite{teryak2023} 2023 & IEC 60870-5-104 (Brno) & hierarchical MLP & 100\% binary; 98.87\% attack type & FGSM, PGD, C\&W (white-box, unconstrained) & binary unaffected; attack type about $-$30\% & distillation: PGD 73.8\%$\rightarrow$92\% & n/r \\
+Mutua et al.~\cite{mutua2024} 2024 & MSU/ORNL power system & RF, XGBoost, NB & XGBoost 94.64\% & FGSM, JSMA (gray-box transfer) & XGBoost 72.03\% & none & n/r \\
+Le et al.~\cite{le2026} 2026 & RT\_IOT2022, Web\_IDS23 & residual MLP & 0.987 / 0.978 acc. & FGSM, PGD, $\epsilon=0.15$ (white-box) & 0.944 / 0.760 avg.\ acc. & AT + noise + filtering: 0.970 / 0.861 & training 4,830\,s \\
+ADVIS-G~\cite{acharya2026advisg} 2026 & DNP3 (session images) & MobileNetV3 + autoencoder & macro-F1 0.966 (9 classes) & FGSM, BIM, MIM (white-box, pixel space) & MIM $\epsilon=0.1$: macro-F1 $\approx$0.5 & AT $\approx$0.7; AT + blocking $\approx$0.92 & 1,200--5,300 FPS (GPU) / 1 \\
+Kumar \& Srivastava~\cite{kumar2026} 2026 & Bot-IoT; Modbus gas pipeline & MLP + VAE & n/r & FGSM, PGD, GAN, noise (unconstrained) & Modbus mean F1 0.629 & AT 0.665; VAE + MLP 0.690 & n/r / 1 \\
+\midrule
+\textbf{SafeNIDS (ours)} & CIC-Modbus-2023 (per packet) & MLP, 49,738 params & detection F1 0.9976$\pm$0.0002 & FGSM, PGD, Wasserstein on 5 protocol-valid features (white-box) & PGD worst case ($\epsilon=4$, incl.\ ART) 44.4$\pm$25.2\%; Wasserstein 73.3$\pm$21.1\% & PGD worst case: AT 3.8$\pm$6.6\%, noise 7.4$\pm$9.4\%; Wasserstein: 9.0 / 8.5\% & 0.39\,ms, 492\,Kpps / 5 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Discussion and Limitations}
+%=====================================================================
+The baseline shows that detecting \emph{that} a packet is malicious is easy on this dataset, while telling
+attack types apart, and catching attacks that only change values, is not. The
+dataset comes from one simulated testbed, so absolute scores may not transfer to real substations. Two
+attack classes have fewer than 15 test packets. Labels depend on attack-tool logs and a fixed tolerance
+window, so a small number of boundary packets may be mislabeled. Only Modbus/TCP is covered; IEC 61850
+(GOOSE, MMS) is future work.
+
+The adversarial results carry three lessons. First, robustness must be measured over several seeds and with an
+attack aimed at the attacker's real goal, and checked with an independent implementation: one seed and our
+untargeted attack would have reported 20\% evasion, ART's targeted PGD finds 44.4\% $\pm$ 25.2\%. Second, which attacks can be hidden depends on which features carry their
+signature: padding, delay and transaction-ID choice hide flooding, reconnaissance, payload injection, brute
+force and replay, but not malformed lengths or response timing. Third, a defense trained in the attacker's
+own feasible region is cheap, but only as strong as the threat model it was trained on: the Wasserstein
+attack, which spends the same average budget unevenly, still evades both defenses about 9\% of the time
+(about 1\% on attacker-sent packets). Training against distributional attacks~\cite{sinha2018} is the
+natural next step.
+
+The seed-to-seed spread of the undefended detector is large: with five seeds the $t$-based 95\% confidence
+interval for its ART evasion is 13--76\%, against 0--1.6\% for adversarial training on attacker-sent packets.
+The spread comes almost entirely from brute-force writes, which are 96.5\% of caught attacks and whose ART
+evasion ranges from 19\% to 79\% by seed, while replay is evaded steadily (56--74\%). The three weakest seeds
+put 1.0--1.6\% of the benign-margin gradient norm on the five mutable features, the two strongest 0.3--0.5\%
+(Spearman $\rho=0.7$; suggestive with five seeds): models that happen to lean on timing and
+transaction-ID features are easier to evade, which training cannot be relied on to avoid without a defense.
+
+The attacks operate on feature vectors. Every perturbation is one an attacker could realise---extra padding
+bytes, added delay, a chosen transaction ID---and the projection enforces byte coupling, direction and the
+260-byte frame limit; we rebuilt sampled packets with Scapy but did not replay them through a Modbus server,
+so side effects such as TCP retransmission timers are not modelled. Victim replies are attack-labelled but
+attacker-immutable; Table~\ref{tab:sender} reports both views. The attacker is white-box, which is the
+strongest case; we did not evaluate black-box or query-based attacks, nor C\&W~\cite{carlini2017}. The
+Wasserstein attack is non-convex, so its numbers are a lower bound. The context features assume a sensor that
+sees every packet of a conversation. Finally, the defenses were evaluated on the same simulated testbed they
+were trained on.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+We built a per-packet labeled version of CIC-Modbus-2023, trained a small deep detector that catches 99.7\% of
+attack packets with a 0.02\% false-alarm rate, and asked how much of that survives an attacker who knows the
+model but may only change what a real Modbus attacker can change. A targeted, protocol-valid PGD attack hides
+21.8\% $\pm$ 24.7\% of detected attacks, and a Wasserstein attack that spends its budget unevenly hides
+73.3\% $\pm$ 21.1\%. Adversarial training in the same feasible region reduces PGD-style worst-case evasion, checked with
+ART, to 3.8\% $\pm$ 6.6\%, and transfer attacks show the gain is not gradient masking, but against the Wasserstein
+attack both defenses still let through about 9\%. Restricted to packets the attacker actually sends, both
+defenses keep evasion near 1\%, and Scapy-rebuilt adversarial packets are valid Modbus/TCP. Future work is
+distributionally robust training, register values to catch false data injection, and IEC 61850.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

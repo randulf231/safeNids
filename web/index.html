@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SafeNIDS: a deep-learning intrusion detector for Modbus/TCP substation networks, and a study of its robustness to adversarial packets." />
+    <link rel="icon" type="image/png" href="/brand/favicon.png" />
+    <title>SafeNIDS</title>
+    <script>
+      // Apply the saved or system theme before first paint (no flash).
+      (function () {
+        var t = localStorage.getItem("safenids-theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
